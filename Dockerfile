@@ -40,6 +40,15 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Install Samba AD DC and dependencies
 RUN apt-get update && apt-get install -y \
     samba \
+    # The AD DC daemon is NOT in the `samba` package on 26.04. Debian and
+    # Ubuntu split it out: `samba` now ships only smbd/nmbd/eventlogadm, and
+    # without samba-ad-dc there is no /usr/sbin/samba at all, so
+    # samba-wrapper.sh dies instantly with "not found" and the container never
+    # becomes a DC. Both 22.04 and 24.04 still bundled it, which is exactly why
+    # this bites on the way up. samba-ad-provision carries the provisioning
+    # templates that `samba-tool domain provision` needs.
+    samba-ad-dc \
+    samba-ad-provision \
     samba-dsdb-modules \
     samba-vfs-modules \
     winbind \
