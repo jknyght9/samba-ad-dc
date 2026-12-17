@@ -27,6 +27,15 @@ RUN apt-get update && apt-get install -y \
     ldb-tools \
     ldap-utils \
     dnsutils \
+    # Diagnostics. Both were missing at the moment they were needed:
+    #   smbclient                   the only way to prove a DC actually serves
+    #                               SYSVOL/NETLOGON over SMB; without it a
+    #                               replica's share cannot be checked at all.
+    #   libsasl2-modules-gssapi-mit without it `ldapsearch -Y GSSAPI` fails with
+    #                               "Unknown authentication method (-6)", which
+    #                               looks exactly like a broken DC and is not.
+    smbclient \
+    libsasl2-modules-gssapi-mit \
     supervisor \
     netcat-openbsd \
     procps \
