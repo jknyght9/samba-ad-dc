@@ -100,6 +100,14 @@ provision_domain() {
     : > /etc/samba/smb.conf
 
     # Build provisioning options
+    #
+    # The interface options are passed HERE, not added to smb.conf afterwards by
+    # update_smb_conf(). Provisioning registers the new DC's host records in AD
+    # DNS from whatever interfaces Samba can see at that moment, so on a host
+    # that also has docker0 and tailscale0 it registers those addresses too, and
+    # then binds only to HOSTIP, leaving DNS advertising two addresses that
+    # refuse every connection. That broke DRS replication with WERR_SEM_TIMEOUT
+    # until the stray records were deleted by hand (2026-12-16).
     local PROVISION_OPTS=(
         --realm="$REALM"
         --domain="$DOMAINNAME"
@@ -108,6 +116,8 @@ provision_domain() {
         --adminpass="$DOMAINPASS"
         --host-ip="$HOSTIP"
         --option="dns forwarder = $DNSFORWARDER"
+        --option="interfaces = lo $HOSTIP"
+        --option="bind interfaces only = yes"
         --use-rfc2307
     )
 
@@ -156,6 +166,11 @@ join_domain() {
     fi
 
     # Build join options
+    #
+    # See provision_domain() for why the interface options are passed here
+    # rather than written to smb.conf afterwards: a join registers this DC's
+    # host records in AD DNS, and it must advertise only the address Samba
+    # will actually bind.
     local JOIN_OPTS=(
         --dns-backend=SAMBA_INTERNAL
         --realm="$REALM"
@@ -164,6 +179,8 @@ join_domain() {
         --server="$DCIP"
         --site="$JOINSITE"
         --option="dns forwarder = $DNSFORWARDER"
+        --option="interfaces = lo $HOSTIP"
+        --option="bind interfaces only = yes"
     )
 
     if [ "$NOCOMPLEXITY" = "true" ]; then
