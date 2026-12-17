@@ -1,12 +1,35 @@
 # Custom Samba AD Domain Controller Image
-# Based on Ubuntu 22.04 with Samba 4.15+
+# Based on Ubuntu 26.04 LTS with Samba 4.23.x
 #
 # Fixes issues with the nowsci/samba-domain image:
 # - Race condition during domain provisioning (samba starts twice)
 # - Proper detection of existing domain data
 # - Clean service startup sequencing via supervisor
+#
+# Base image choice (reviewed 2026-12-17). Upstream Samba supports exactly
+# three series: 4.25 (current stable), 4.24 (maintenance) and 4.23 (security
+# fixes until 2027-03). Everything older is end of life. What the candidate
+# bases actually ship:
+#
+#   ubuntu:22.04   samba 4.15.13   END OF LIFE upstream   <- was here
+#   ubuntu:24.04   samba 4.19.5    end of life upstream
+#   debian:13      samba 4.22.11   end of life upstream
+#   ubuntu:26.04   samba 4.23.6    SUPPORTED upstream     <- now here
+#
+# 26.04 is the only base shipping a Samba on a supported upstream branch, and
+# it is an LTS, so it also keeps getting distro security updates. No distro
+# ships 4.25 yet.
+#
+# This also fixes a real defect. Samba 4.15's internal DNS signs its replies
+# in a way BIND 9.18's nsupdate refuses to verify, so `samba_dnsupdate` would
+# apply a record change correctly and then report it as a failure:
+#   ; TSIG error with server: tsig verify failure
+# The update landed every time; only the reply verification failed. Harmless
+# day to day, because samba_dnsupdate is a no-op when nothing needs changing,
+# but it turns a success into a reported failure exactly when a record IS
+# being changed, which is when you most need to trust the output.
 
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 
 LABEL maintainer="Proxmox Lab"
 LABEL description="Samba Active Directory Domain Controller"
